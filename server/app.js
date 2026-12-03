@@ -505,6 +505,19 @@ app.patch('/api/admin/orders/:id', async (req, res) => {
   res.json(out);
 });
 
+// Delete an order. Only unpaid ones (test orders, abandoned orders): paid and refunded orders stay for your records.
+app.delete('/api/admin/orders/:id', async (req, res) => {
+  await db.tx(async (t) => {
+    const o = await t.get('SELECT * FROM orders WHERE id = ?', [req.params.id]);
+    if (!o) throw fail(404, 'Not found');
+    if (o.payment_status !== 'unpaid') throw fail(409, 'Only unpaid orders can be deleted. Paid and refunded orders are kept for your records.');
+    if (o.status !== 'cancelled') await restock(t, o.id); // an open unpaid order is still holding stock
+    await t.run('DELETE FROM order_items WHERE order_id = ?', [o.id]);
+    await t.run('DELETE FROM orders WHERE id = ?', [o.id]);
+  });
+  res.json({ ok: true });
+});
+
 app.get('/api/admin/products', async (_req, res) => res.json(await catalogue(db, '1', [], '1')));
 
 const slugify = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

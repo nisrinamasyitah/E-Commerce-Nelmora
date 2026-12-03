@@ -29,6 +29,13 @@ function OrderDetail({ id, onChanged }) {
     setBusy(false);
   }
 
+  async function remove() {
+    if (!confirm(`Delete order ${o.code} for good? Its items go back into stock. This cannot be undone.`)) return;
+    setBusy(true); setMsg('');
+    try { await call(`/admin/orders/${id}`, { method: 'DELETE' }); onChanged(); navigate('/admin/orders'); }
+    catch (e) { setMsg(e.message); setBusy(false); }
+  }
+
   if (!o || !form) return <div className="a-detail"><p className="muted">{msg || 'Loading…'}</p></div>;
   const phone = o.phone.replace(/\D/g, '').replace(/^0/, '60');
   const reviewLink = `${window.location.origin}/order/${o.code}?t=${encodeURIComponent(o.token)}#review`;
@@ -76,6 +83,7 @@ function OrderDetail({ id, onChanged }) {
         {form.status === 'cancelled' && o.status !== 'cancelled' && <p className="muted small">Cancelling puts the items back into stock.</p>}
         <button className="btn btn-block" disabled={busy} onClick={() => save()}>{busy ? 'Saving…' : 'Save changes'}</button>
         {msg && <p className={msg === 'Saved' ? 'notice' : 'alert'}>{msg}</p>}
+        {o.payment_status === 'unpaid' && <button className="btn btn-sm btn-ghost btn-block" disabled={busy} onClick={remove}>Delete this order</button>}
         <p className="muted small">Customer link: <a href={`/order/${o.code}?t=${o.token}`} target="_blank" rel="noreferrer">open order page</a></p>
       </div>
     </div>

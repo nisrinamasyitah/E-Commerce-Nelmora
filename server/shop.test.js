@@ -77,6 +77,24 @@ test('order: server prices, stock goes down, cancel restores it', async () => {
   assert.equal(await stockOf(), 10);
 });
 
+test('admin can delete an unpaid order (stock returns) but not a paid one', async () => {
+  const { body: products } = await req('GET', '/api/products');
+  const v30 = products.find((p) => p.slug === 'onyx').variants.find((v) => v.size === '30ml');
+  const stockOf = async () => (await req('GET', '/api/admin/products', null, true)).body.find((p) => p.slug === 'onyx').variants.find((v) => v.size === '30ml').stock;
+  const before = await stockOf();
+  const r = await req('POST', '/api/orders', { customer, items: [{ variantId: v30.id, qty: 1 }], paymentMethod: 'transfer' });
+  const idOf = async (code) => (await req('GET', '/api/admin/orders', null, true)).body.find((x) => x.code === code)?.id;
+  const id = await idOf(r.body.code);
+  assert.equal((await req('DELETE', `/api/admin/orders/${id}`)).status, 401);
+  assert.equal((await req('DELETE', `/api/admin/orders/${id}`, null, true)).status, 200);
+  assert.equal(await idOf(r.body.code), undefined);
+  assert.equal(await stockOf(), before);
+  const r2 = await req('POST', '/api/orders', { customer, items: [{ variantId: v30.id, qty: 1 }], paymentMethod: 'transfer' });
+  const id2 = await idOf(r2.body.code);
+  await req('PATCH', `/api/admin/orders/${id2}`, { payment_status: 'paid' }, true);
+  assert.equal((await req('DELETE', `/api/admin/orders/${id2}`, null, true)).status, 409);
+});
+
 test('order lookup needs the right email or token', async () => {
   const { body: products } = await req('GET', '/api/products');
   const r = await req('POST', '/api/orders', { customer, items: [{ variantId: products[0].variants[0].id, qty: 1 }] });
