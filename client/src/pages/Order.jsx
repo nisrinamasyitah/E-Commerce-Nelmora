@@ -62,7 +62,8 @@ export default function Order() {
   const isNew = params.get('new') || params.get('paid');
   const stepIdx = STEPS.indexOf(order.status);
   const needsTransfer = order.payment_method === 'transfer' && order.payment_status === 'unpaid' && order.status !== 'cancelled';
-  const waText = `Hi Nelmora! I've placed order ${order.code} (${rm(order.total)}). Here is my payment receipt:`;
+  const orderedItems = order.items.map((it) => `${it.qty} × ${it.name} ${it.size}`).join(', ');
+  const waText = `[${order.code} (${rm(order.total)}) - WEB]\nHi Nelmora! I've placed order for ${orderedItems}.`;
 
   return (
     <div className="container narrow section">
