@@ -82,7 +82,7 @@ export default function Order() {
       )}
 
       {order.payment_status === 'paid' && order.status !== 'cancelled' && (
-        <p className="notice">Payment received. We’ll email {order.email} when your parcel ships.</p>
+        <p className="notice">Payment received. We’ll WhatsApp you when your parcel ships, and you can check the progress on this page any time.</p>
       )}
       {order.payment_method === 'stripe' && order.payment_status === 'unpaid' && order.status !== 'cancelled' && (
         <p className="notice">We’re waiting for confirmation of your online payment. This page updates when you reload it.</p>
