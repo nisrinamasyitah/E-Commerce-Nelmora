@@ -41,7 +41,10 @@ export default function Product() {
 
   const variant = product.variants.find((v) => v.id === variantId) || product.variants[0];
   const related = products.filter((p) => p.id !== product.id && p.gender === product.gender).slice(0, 3);
-  const addToBag = () => add({ variantId: variant.id, name: product.name, size: variant.size, price: variant.price, image: product.cutout || product.image, slug: product.slug }, qty);
+  const addToBag = () => add({ variantId: variant.id, name: product.name, size: variant.size, price: variant.price, image: variant.image || product.cutout || product.image, slug: product.slug }, qty);
+  // Photos: the main one, plus each size's own photo. 'photo' = the photo of the size that is selected.
+  const photos = [...new Set([product.image, ...product.variants.map((v) => v.image).filter(Boolean)])];
+  const shownPhoto = view === 'bottle' ? null : view === 'photo' ? (variant?.image || product.image) : view;
   const forLabel = product.gender === 'Men' ? 'For Him' : product.gender === 'Women' ? 'For Her' : 'Unisex';
   const notes = notesList(product.notes);
   const freeMin = config?.shipping.freeMin;
@@ -52,14 +55,16 @@ export default function Product() {
         <nav className="crumbs" aria-label="Breadcrumb"><Link to="/">Home</Link><span>/</span><Link to={`/shop?for=${product.gender}`}>{forLabel}</Link><span>/</span>{product.name}</nav>
         <div className="pdp">
           <div className="pdp-media">
-            {product.cutout && (
+            {(product.cutout || photos.length > 1) && (
               <div className="thumbs">
-                <button className={view === 'photo' ? 'on' : ''} onClick={() => setView('photo')} aria-label="Show photo"><img src={product.image} alt="" /></button>
-                <button className={view === 'bottle' ? 'on' : ''} onClick={() => setView('bottle')} aria-label="Show bottle"><img src={product.cutout} alt="" className="contain" /></button>
+                {photos.map((src) => (
+                  <button key={src} className={shownPhoto === src ? 'on' : ''} onClick={() => setView(src)} aria-label="Show photo"><img src={src} alt="" /></button>
+                ))}
+                {product.cutout && <button className={view === 'bottle' ? 'on' : ''} onClick={() => setView('bottle')} aria-label="Show bottle"><img src={product.cutout} alt="" className="contain" /></button>}
               </div>
             )}
             <div className={`pdp-main${view === 'bottle' ? ' bottle' : ''}`}>
-              <img src={view === 'photo' ? product.image : product.cutout} alt={`${product.name} eau de parfum`} />
+              <img src={shownPhoto || product.cutout} alt={`${product.name} eau de parfum${variant ? ` ${variant.size}` : ''}`} />
             </div>
           </div>
 
@@ -73,7 +78,7 @@ export default function Product() {
             <div className="field-label">Select size</div>
             <div className="sizes-pick">
               {product.variants.map((v) => (
-                <button key={v.id} className={`size-opt${v.id === variant?.id ? ' on' : ''}`} disabled={!v.inStock} onClick={() => setVariantId(v.id)}>
+                <button key={v.id} className={`size-opt${v.id === variant?.id ? ' on' : ''}`} disabled={!v.inStock} onClick={() => { setVariantId(v.id); setView('photo'); }}>
                   <strong>{v.size}</strong>
                   <span>{v.inStock ? rm(v.price) : 'Sold out'}</span>
                   <em>{v.size === '10ml' ? 'Travel & discovery' : v.size === '30ml' ? 'Signature bottle' : ''}</em>

@@ -7,7 +7,7 @@ export default function ProductCard({ product }) {
   const prices = product.variants.map((v) => v.price);
   const from = prices.length ? Math.min(...prices) : 0;
   const soldOut = product.variants.every((v) => !v.inStock);
-  const addVariant = (v) => add({ variantId: v.id, name: product.name, size: v.size, price: v.price, image: product.cutout || product.image, slug: product.slug });
+  const addVariant = (v) => add({ variantId: v.id, name: product.name, size: v.size, price: v.price, image: v.image || product.cutout || product.image, slug: product.slug });
 
   return (
     <article className="card">

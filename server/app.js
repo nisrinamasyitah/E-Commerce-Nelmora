@@ -52,7 +52,7 @@ async function catalogue(r, where = 'p.active = 1', params = [], variantWhere = 
   const byProduct = new Map();
   for (const v of variants) {
     if (!byProduct.has(v.product_id)) byProduct.set(v.product_id, []);
-    byProduct.get(v.product_id).push({ id: v.id, size: v.size, price: v.price, stock: v.stock, active: !!v.active });
+    byProduct.get(v.product_id).push({ id: v.id, size: v.size, price: v.price, stock: v.stock, active: !!v.active, image: v.image || '' });
   }
   return products.map((p) => ({ ...p, featured: !!p.featured, active: !!p.active, variants: byProduct.get(p.id) || [] }));
 }
@@ -88,7 +88,7 @@ async function newCode(r) {
 
 async function orderWithItems(r, order) {
   if (!order) return null;
-  const items = await r.all(`SELECT oi.*, p.slug, p.cutout AS image FROM order_items oi
+  const items = await r.all(`SELECT oi.*, p.slug, COALESCE(NULLIF(v.image, ''), p.cutout) AS image FROM order_items oi
     LEFT JOIN variants v ON v.id = oi.variant_id LEFT JOIN products p ON p.id = v.product_id WHERE order_id = ?`, [order.id]);
   return { ...order, items };
 }

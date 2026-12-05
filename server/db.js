@@ -225,6 +225,7 @@ const CATALOGUE = [
 
 async function init() {
   await client.batch(SCHEMA, 'write');
+  await addColumns('variants', [['image', "TEXT NOT NULL DEFAULT ''"]]);
   await addColumns('orders', [['discount', 'INTEGER NOT NULL DEFAULT 0'], ['discount_code', "TEXT NOT NULL DEFAULT ''"]]);
   await addColumns('reviews', [['verified', 'INTEGER NOT NULL DEFAULT 0'], ['pending', 'INTEGER NOT NULL DEFAULT 0'], ['email', "TEXT NOT NULL DEFAULT ''"], ['order_id', 'INTEGER']]);
   await addColumns('subscribers', [['name', "TEXT NOT NULL DEFAULT ''"], ['phone', "TEXT NOT NULL DEFAULT ''"], ['birthday', "TEXT NOT NULL DEFAULT ''"],
@@ -403,6 +404,13 @@ async function init() {
   const mailFix = await db.run("INSERT OR IGNORE INTO settings (key, value) VALUES ('migration_contact_email_1', 'true')");
   if (mailFix.changes) {
     await db.run("UPDATE settings SET value = ? WHERE key = 'contact_email' AND value = ?", [JSON.stringify('nelmoragroup@gmail.com'), JSON.stringify('hello@nelmoraparfums.com')]);
+  }
+  // One-time: each scent's 10ml size gets its own photo (public/images/products/<slug>-10ml.jpg). Sizes without a photo keep using the product photo.
+  const tenMl = await db.run("INSERT OR IGNORE INTO settings (key, value) VALUES ('migration_variant_images_1', 'true')");
+  if (tenMl.changes) {
+    const slugs = ['aura', 'caffe-latte', 'citrus-muse', 'delusion', 'elara', 'horizon', 'noir-berry', 'onyx', 'strawberry-kiss', 'sweet-roma', 'valentus', 'victus-cologne'];
+    await db.run(`UPDATE variants SET image = (SELECT '/images/products/' || p.slug || '-10ml.jpg' FROM products p WHERE p.id = variants.product_id)
+      WHERE size = '10ml' AND image = '' AND product_id IN (SELECT id FROM products WHERE slug IN (${slugs.map(() => '?').join(',')}))`, slugs);
   }
   const mark = await db.run("INSERT OR IGNORE INTO settings (key, value) VALUES ('migration_bestsellers_1', 'true')");
   if (mark.changes) {
